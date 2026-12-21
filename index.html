@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaupimo detektorius</title>
+  <meta name="description" content="Ar stambūs investuotojai kaupia akciją? Signalų suvestinė iš kainos, apyvartos, 13F ir Form 4 duomenų.">
+  <meta name="theme-color" content="#0f1720" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kaupimas">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="top-row">
+        <h1 id="title">Kaupimo detektorius</h1>
+        <select id="ticker" aria-label="Akcija" hidden></select>
+      </div>
+      <p class="lead" id="lead">Ar stambūs investuotojai akciją kaupia, ar parduoda? Suvestinė iš kainos, apyvartos, fondų ir vadovų sandorių.</p>
+      <p class="meta" id="updated"></p>
+      <div id="notices"></div>
+    </header>
+
+    <section class="card" id="sec-signals">
+      <h2>Signalų suvestinė</h2>
+      <div class="sig-top">
+        <div class="sig-score"><b id="sg-score">—</b><span>/ 10</span></div>
+        <p class="now" id="sg-text">—</p>
+      </div>
+      <div class="sig-list" id="sg-rows"></div>
+      <p class="note">Dar neįtraukta: analitikų vertinimai, fundamentalūs rodikliai ir naujienų nuotaika – jie nei kelia, nei mažina balo.</p>
+      <details class="how"><summary>Kaip skaityti?</summary><p>Suvestinė sudaryta pagal žinomų reitingų principą: TipRanks „Smart Score“ sujungia kelis nepriklausomus veiksnius lygiais svoriais į balą nuo 1 iki 10 (8–10 – geriau už rinką, 4–7 – neutralu, 1–3 – blogiau), Seeking Alpha „Quant“ panašiai vertina vertę, augimą, pelningumą, momentumą ir prognozių pokyčius. Čia kiekvienas veiksnys paverčiamas į skalę nuo −1 iki +1, o bendras balas – jų vidurkis skalėje 1–10. Svoriai ir ribos – mūsų, istoriškai nepatikrinti. Tai signalų santrauka, ne rekomendacija pirkti ar parduoti.</p></details>
+    </section>
+
+    <section class="card" id="sec-price">
+      <h2>Kaina</h2>
+      <div class="legend"><span><i class="sw s0"></i>Uždarymo kaina</span><span><i class="sw s1"></i>Vidutinė pirkėjų kaina per 20 d. (VWAP)</span></div>
+      <div class="chart" id="ch-price"></div>
+      <p class="now" id="now-price">—</p>
+      <details class="how"><summary>Kaip skaityti?</summary><p>Antra linija – kiek vidutiniškai mokėjo visi pirkėjai per 20 d. Kai kaina virš jos, dauguma neseniai pirkusiųjų yra pelne, o pirkėjai stipresni. Kai žemiau – dauguma nuostolyje ir kai kurie gali parduoti, kai kaina grįš prie jų pirkimo kainos.</p></details>
+    </section>
+
+    <section class="card" id="sec-inst">
+      <h2>Institucijos (13F ataskaitos)</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-l">Institucijų valdoma dalis</div><div class="kpi-v" id="i-own">—</div><div class="kpi-s"><span id="i-holders">—</span> institucijų</div></div>
+        <div class="kpi"><div class="kpi-l">Didino / mažino pozicijas</div><div class="kpi-v"><span id="i-inc">—</span> / <span id="i-dec">—</span></div><div class="kpi-s">fondų skaičius</div></div>
+        <div class="kpi"><div class="kpi-l">Grynasis pozicijų pokytis</div><div class="kpi-v" id="i-net">—</div><div class="kpi-s">akcijų · <span id="i-netpct">—</span> institucijų turimų</div></div>
+      </div>
+      <p class="now" id="now-inst">—</p>
+      <details class="how"><summary>Kaip skaityti?</summary><p>JAV fondai, valdantys daugiau nei 100 mln. $, kas ketvirtį privalo atskleisti savo pozicijas (13F ataskaita). Tai tikri, ne spėjami duomenys, bet pavėluoti iki ~1,5 mėn. Jei kainos pėdsakai rodo pardavimą, o 13F – kaupimą, tai nebūtinai prieštara: jie apima skirtingus laikotarpius.</p></details>
+    </section>
+
+    <section class="card" id="sec-insider">
+      <h2>Insaiderių sandoriai rinkoje (Form 4)</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-l">Parduota per 90 d.</div><div class="kpi-v" id="s-sold">—</div><div class="kpi-s"><span id="s-sellers">—</span> asm.</div></div>
+        <div class="kpi"><div class="kpi-l">Nupirkta per 90 d.</div><div class="kpi-v" id="s-bought">—</div><div class="kpi-s"><span id="s-buyers">—</span> asm.</div></div>
+      </div>
+      <div class="tw">
+        <table class="tbl">
+          <thead><tr><th>Asmuo (180 d.)</th><th class="hide-m">Pareigos</th><th class="r">Parduota, $</th><th class="r">Nupirkta, $</th><th>Paskutinis</th></tr></thead>
+          <tbody id="ins-rows"></tbody>
+        </table>
+      </div>
+      <p class="now" id="now-insider">—</p>
+      <details class="how"><summary>Kaip skaityti?</summary><p>Vadovai ir direktoriai per 2 d. privalo pranešti apie savo sandorius (Form 4). Pirkimas – stiprus signalas, nes žmogus rizikuoja savo pinigais. Pardavimas – silpnas, nes dažnai būna suplanuotas iš anksto (mokesčiai, diversifikacija). Dėmesio verta, kai parduoda daug skirtingų vadovų vienu metu arba kai kažkas netikėtai perka.</p></details>
+    </section>
+
+    <details class="tech" id="tech">
+      <summary>Techninė analizė – detalūs rodikliai ir grafikai</summary>
+      <div class="tech-body">
+        <div class="kpis" id="tech-kpis">
+          <div class="kpi"><div class="kpi-l">Kaupimo balas (0–100)</div><div class="kpi-v" id="k-score">—</div><div class="kpi-s">≥65 kaupimas · ≤35 pardavimas</div></div>
+          <div class="kpi"><div class="kpi-l">Pinigų srautas CMF, 20 d.</div><div class="kpi-v" id="k-cmf">—</div><div class="kpi-s">&gt;0 – pinigai teka į akciją</div></div>
+          <div class="kpi"><div class="kpi-l">Apyvarta kylančiomis dienomis</div><div class="kpi-v" id="k-up">—</div><div class="kpi-s">50 % – neutralu</div></div>
+          <div class="kpi"><div class="kpi-l">OBV pokytis, 20 d.</div><div class="kpi-v" id="k-obv">—</div><div class="kpi-s">% nuo 20 d. apyvartos</div></div>
+          <div class="kpi"><div class="kpi-l">Kaina vs 20 d. VWAP</div><div class="kpi-v" id="k-vwap">—</div><div class="kpi-s">VWAP <span id="k-vwapv">—</span> $</div></div>
+          <div class="kpi"><div class="kpi-l">Neįprastos apyvartos dienos</div><div class="kpi-v" id="k-spikes">—</div><div class="kpi-s"><span id="k-sacc">—</span> kaupimo · <span id="k-sdist">—</span> pardavimo</div></div>
+        </div>
+
+        <div class="range" role="group" aria-label="Grafikų laikotarpis">
+          <span>Laikotarpis:</span>
+          <button type="button" data-range="60">3 mėn.</button>
+          <button type="button" data-range="125" class="on">6 mėn.</button>
+          <button type="button" data-range="1000">Visas</button>
+        </div>
+
+        <section class="card">
+          <h2>Kaupimo balas kasdien</h2>
+          <div class="legend"><span><i class="sw s0"></i>Balas</span><span><i class="sw ref"></i>35 / 50 / 65</span></div>
+          <div class="chart" id="ch-score"></div>
+          <p class="now" id="now-score">—</p>
+          <details class="how"><summary>Kaip skaityti?</summary><p>Balas sujungia visus žemiau esančius rodiklius į vieną skaičių nuo 0 iki 100. Virš 65 – kaupimo pėdsakai, žemiau 35 – paskirstymo (pardavimo), tarp jų – aiškaus signalo nėra. Svarbiau ne viena diena, o kryptis.</p></details>
+        </section>
+
+        <section class="card">
+          <h2>Apyvarta ir jos šuoliai</h2>
+          <div class="legend"><span><i class="sw sq ok"></i>Šuolis, kaupimas</span><span><i class="sw sq bad"></i>Šuolis, pardavimas</span><span><i class="sw sq s0"></i>Šuolis, neaišku</span><span><i class="sw sq mut"></i>Įprasta diena</span><span><i class="sw s1"></i>20 d. vidurkis</span></div>
+          <div class="chart" id="ch-volume"></div>
+          <p class="now" id="now-volume">—</p>
+          <details class="how"><summary>Kaip skaityti?</summary><p>Stulpelis – kiek akcijų nupirkta ir parduota tą dieną, linija – įprastas (20 d. vidutinis) kiekis. Kai stambus žaidėjas aktyviai perka ar parduoda, apyvarta šokteli virš linijos. Kryptį spėjame iš to, kur kaina užsidarė: arti dienos maksimumo (žalia) – laimėjo pirkėjai, arti minimumo (raudona) – pardavėjai.</p></details>
+        </section>
+
+        <section class="card">
+          <h2>Sukauptas srautas: OBV ir A/D linija</h2>
+          <div class="legend"><span><i class="sw s0"></i>OBV</span><span><i class="sw s1"></i>Accumulation/Distribution</span></div>
+          <div class="chart" id="ch-flow"></div>
+          <p class="now" id="now-flow">—</p>
+          <details class="how"><summary>Kaip skaityti?</summary><p>OBV sumuoja apyvartą: kylančios dienos pridedama, krentančios – atimama. A/D linija daro tą patį, tik pasveria dieną pagal tai, kur kaina užsidarė. Jei kaina stovi ar krenta, o linijos kyla – kažkas tyliai kaupia. Jei kaina kyla, o linijos krenta – kilimas silpnas.</p></details>
+        </section>
+
+        <section class="card">
+          <h2>Chaikin Money Flow (20 d.)</h2>
+          <div class="legend"><span><i class="sw sq ok"></i>Įplaukos</span><span><i class="sw sq bad"></i>Ištekėjimas</span></div>
+          <div class="chart sm" id="ch-cmf"></div>
+          <p class="now" id="now-cmf">—</p>
+          <details class="how"><summary>Kaip skaityti?</summary><p>Virš nulio – per 20 d. pinigai daugiausia tekėjo į akciją (dienos užsidarydavo arčiau maksimumo), žemiau – iš jos. Tarp −0,05 ir +0,05 – beveik neutralu.</p></details>
+        </section>
+
+        <section class="card">
+          <h2>Neįprastos apyvartos dienos (paskutinės 60 sesijų)</h2>
+          <div class="tw">
+            <table class="tbl">
+              <thead><tr><th>Data</th><th class="r">Uždarymas, $</th><th class="r">Pokytis</th><th class="r">Apyvarta × vid.</th><th class="r">Uždarymo vieta</th><th>Tipas</th></tr></thead>
+              <tbody id="ev-rows"></tbody>
+            </table>
+          </div>
+          <details class="how"><summary>Kaip skaityti?</summary><p>Dienos, kai apyvarta buvo bent 1,5 karto didesnė nei įprastai. „Uždarymo vieta“ – nuo −1 (užsidarė ties dienos minimumu) iki +1 (ties maksimumu). Ypač įdomios dienos, kai kaina krito, bet užsidarė arti maksimumo – kažkas supirko kritimą.</p></details>
+        </section>
+      </div>
+    </details>
+
+    <details class="foot">
+      <summary>Kaip skaičiuojama ir ko įrankis nemato</summary>
+      <dl>
+        <dt>Pagrindinė idėja</dt><dd>Stambus fondas perka dalimis per kelias dienas ar savaites, kad pats nepakeltų kainos. Tai palieka pėdsakų: didesnė apyvarta ir uždarymai arčiau dienos maksimumo.</dd>
+        <dt>Kaupimo balas</dt><dd>Šešių 20 d. rodiklių vidurkis (CMF, OBV pokytis, A/D pokytis, apyvartos dalis kylančiomis dienomis, atstumas nuo VWAP, kaupimo minus pardavimo šuoliai), kiekvienas sutrauktas į −1…+1 ir paverstas skale 0–100.</dd>
+        <dt>Insaiderių kodai</dt><dd>Skaičiuojami tik rinkos sandoriai: S – pardavimas, P – pirkimas. Apdovanojimai, mokesčių sulaikymas ir dovanos neįskaičiuoti.</dd>
+        <dt>Duomenys</dt><dd>Alpha Vantage: dienos kainos (atnaujinamos kiekvieną darbo dieną po JAV biržos uždarymo), 13F suvestinė (vėluoja iki ~45 d.), Form 4 sandoriai (vėluoja ~2 d.).</dd>
+        <dt>Ribojimai</dt><dd>Kainos ir apyvartos rodikliai nemato, kas konkrečiai pirko – tai tik pėdsakai. Didelę apyvartą sukelia ir naujienos, ataskaitos ar indeksų perbalansavimas. Tai ne investicinė rekomendacija.</dd>
+      </dl>
+    </details>
+  </main>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

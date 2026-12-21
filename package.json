@@ -1,0 +1,10 @@
+{
+  "name": "kaupimo-detektorius",
+  "private": true,
+  "description": "Akcijų kaupimo (institucinio pirkimo) detektorius GitHub Pages puslapiui",
+  "scripts": {
+    "fetch": "node scripts/fetch-data.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
