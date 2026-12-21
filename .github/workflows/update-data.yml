@@ -1,1 +1,68 @@
 
+name: Atnaujinti duomenis ir publikuoti
+
+on:
+  schedule:
+    # Darbo dienomis 22:30 UTC (00:30 Vilniaus laiku) – po JAV biržos uždarymo
+    - cron: '30 22 * * 1-5'
+  workflow_dispatch: {}       # rankinis paleidimas iš skilties „Actions“
+  push:
+    branches: [main]          # kodo pakeitimai publikuojami iškart (be naujų užklausų)
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Testai
+        run: npm test
+
+      - name: Atsisiųsti duomenis iš Alpha Vantage
+        if: github.event_name != 'push'
+        env:
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+        run: node scripts/fetch-data.mjs
+
+      - name: Išsaugoti duomenis repozitorijoje
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "Duomenys nepasikeitė."
+          else
+            git commit -m "Duomenų atnaujinimas $(date -u +%F)"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
